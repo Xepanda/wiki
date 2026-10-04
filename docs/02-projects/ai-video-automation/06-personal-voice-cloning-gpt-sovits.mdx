@@ -217,4 +217,26 @@ if provider in ("gpt_sovits", "gpt-sovits", "sovits"):
   2. 在 `.env` 中修改为 `TTS_PROVIDER=gpt_sovits`；
   3. 执行 `python scripts/pipeline.py ...`，全流程自动切换为专属音色，零额外配置！
 
+### 3. 多音色选择与风格推荐矩阵 (Voice Selection Matrix)
+
+无论是使用 Edge-TTS 还是 GPT-SoVITS，均可按视频题材自由定制音色风格：
+
+#### (1) 微软 Edge-TTS 热门推荐音色 (在 `.env` 中配置 `EDGE_TTS_VOICE`)
+| 音色代码 (`EDGE_TTS_VOICE`) | 角色名称 | 风格与特点 | 最佳适用场景 |
+| :--- | :--- | :--- | :--- |
+| `zh-CN-YunxiNeural` *(默认)* | **云希** | 阳光清爽、自然连贯的青年男声 | 科技数码、B站知识科普、日常分享 |
+| `zh-CN-YunyangNeural` | **云扬** | 沉稳端正、专业新闻播音腔男声 | 深度架构讲解、企业宣传、严肃纪录片 |
+| `zh-CN-YunjianNeural` | **云健** | 激情昂扬、影视解说范男中音 | 影视剪辑、故事快节奏解说 |
+| `zh-CN-XiaoxiaoNeural` | **晓晓** | 温柔知性、全能旗舰女声 | 教程教程、产品功能介绍、人文解说 |
+| `zh-CN-XiaoyiNeural` | **晓伊** | 甜美灵动、轻快活泼少女音 | 生活 Vlog、轻量好物种草 |
+| `zh-CN-liaoning-XiaobeiNeural` | **晓北** | 幽默风趣、接地气东北女声 | 搞笑段子、脱口秀解说 |
+| `zh-TW-HsiaoChenNeural` | **晓臻** | 台湾国语、清新亲切女声 | 心理疗愈、设计美学分享 |
+| `zh-HK-WanLungNeural` | **云龙** | 正宗广府粤语男声 | 粤语区专属本地化视频 |
+
+#### (2) GPT-SoVITS 专属音色拓展方式
+- **个人真声权重**：已配置在 `models/gpt_sovits/epanda_voice_e8_s120.pth`，忠实复刻本人声音。
+- **5秒零样本克隆 (Zero-Shot)**：只需准备任意人物 5~10 秒清晰干音，放至 `models/reference_audio/`，更新 `.env` 的 `GPT_SOVITS_REF_AUDIO` 和 `GPT_SOVITS_PROMPT_TEXT`，即可即时复刻任何人物的声音声线。
+- **社区开源权重**：支持直接从 Hugging Face / ModelScope 下载原神、动漫角色、影视名人的开源模型权重放入 `models/gpt_sovits/` 调用。
+
+
 
