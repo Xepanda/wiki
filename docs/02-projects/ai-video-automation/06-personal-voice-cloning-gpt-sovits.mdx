@@ -197,3 +197,24 @@ if provider in ("gpt_sovits", "gpt-sovits", "sovits"):
 
 **结论**：在 AMD Ryzen 5800H 上运行纯 CPU 推理，合成一个 1 分钟短视频仅需 1 分多钟，完全契合个人创作者的无人值守全自动化视频生产！
 
+---
+
+## 🎛️ 七、 音色自由切换与双轨治理机制 (Dual-Track Voice Management)
+
+在实际日常视频生产中，我们确立了**“轻重分离、双轨并行”**的音色管理策略：
+
+### 1. 敏捷开发与日常出片：默认采用微软 Edge-TTS
+* **默认音色**：`zh-CN-YunxiNeural`（云希，清晰沉稳的专业旁白声）。
+* **优势**：
+  * **零算力负担**：无需常驻后台 Python 大模型服务，节省电脑 2GB+ 内存；
+  * **毫秒级出片**：5 个分镜仅需 2 秒即可完成下载，调试分镜组件与视觉动画极为敏捷；
+* **配置方式**：在 `.env` 中设置 `TTS_PROVIDER=edge_tts`（工程默认即此）。
+
+### 2. 独家 IP 与数字分身：随时一键唤醒 GPT-SoVITS
+* **资产完好保留**：本地环境、底模（1.1GB）与微调权重（`epanda_voice_e8_s120.pth` 和 `epanda_voice-e15.ckpt`）均已永久固化在本地磁盘。
+* **一键无缝切换**：
+  1. 双击运行 `scripts/start_local_sovits.bat` 唤醒本地 9880 端口推理服务；
+  2. 在 `.env` 中修改为 `TTS_PROVIDER=gpt_sovits`；
+  3. 执行 `python scripts/pipeline.py ...`，全流程自动切换为专属音色，零额外配置！
+
+
