@@ -127,15 +127,55 @@ model = AutoModel(
 
 ---
 
-## 4. 复现与一键批量命令
+## 4. 当前核心主力：ChatTTS 精选音色试听矩阵与 Seed 体系
+
+ChatTTS 的核心优势在于通过 `torch.manual_seed(seed)` 与 `chat.sample_random_speaker()` 将高维声学特征向量投影为固定的说话人嵌入向量（Speaker Embedding）。同一个整数种子（Seed）在模型加载后能够**100% 确定性重现相同说话人音色**，同时兼具细微而真实的呼吸、叹息与换气韵律。
+
+我们在本地纯 CPU 环境下生成了 **10 款代表性候选音色试听样本**（统一测试文案：“*欢迎来到技术探索实验室。今天我们聊聊全栈自动化架构，看看如何用代码驱动每一个富有创意的灵感瞬间。*”，单段时长约 8~9 秒），存放在 `out/chattts_voice_samples/` 供试听与决策：
+
+| 音色编号 | 随机种子 (Seed) | 音色标签 | 听感风格与适用场景 | 试听音频文件路径 | 时长 |
+|---|---|---|---|---|---|
+| **Voice 01** | `2222` | 沉稳极客男声 | 语速平稳，带有极客对话口吻，适合系统底层、架构设计与长视频 | `out/chattts_voice_samples/voice_01_seed_2222_沉稳极客男声.wav` | 9.23s |
+| **Voice 02** | `3333` | 知性科技女声 | 吐字清晰明快，音色温和具有亲和力，适合产品介绍与保姆级教程 | `out/chattts_voice_samples/voice_02_seed_3333_知性科技女声.wav` | 9.10s |
+| **Voice 03** | `4444` | 随和生活男声 | 调侃轻松，语调生活化自然，适合日常极客实战、开箱体验与闲聊 | `out/chattts_voice_samples/voice_03_seed_4444_随和生活男声.wav` | 9.16s |
+| **Voice 04** | `5555` | 严谨架构男声 | 逻辑感强，句间微停顿清晰自然，适合工程代码重构与系统评测 | `out/chattts_voice_samples/voice_04_seed_5555_严谨架构男声.wav` | 9.10s |
+| **Voice 05** | `6666` | 阳光青年男声 | 朝气蓬勃，节奏明快，极具感染力，适合高节奏技术横评与短视频 | `out/chattts_voice_samples/voice_05_seed_6666_阳光青年男声.wav` | 9.36s |
+| **Voice 06** | `7777` | 温润知性男声 | 声线低沉温润，叙事质感极佳，适合纪录片解说与长篇原理推导 | `out/chattts_voice_samples/voice_06_seed_7777_温润知性男声.wav` | 9.23s |
+| **Voice 07** | `8888` | 深沉工科讲师 | 厚重沉稳，学院派学术讲师质感，适合算法底层拆解与论文精读 | `out/chattts_voice_samples/voice_07_seed_8888_深沉工科讲师.wav` | 7.94s |
+| **Voice 08** | `1111` | 清澈灵动女声 | 音质柔和透亮，富有亲和力，适合交互式上手引导与科技人文主题 | `out/chattts_voice_samples/voice_08_seed_1111_清澈灵动女声.wav` | 9.23s |
+| **Voice 09** | `1984` | 磁性电影解说 | 叙事氛围感与电影感强烈，适合大叙事、开源哲学与极客心路历程 | `out/chattts_voice_samples/voice_09_seed_1984_磁性电影解说.wav` | 9.15s |
+| **Voice 10** | `2024` | 现代干练男声 | 干练有力，商务与极客兼顾，适合前沿技术发布会与开源项目宣发 | `out/chattts_voice_samples/voice_10_seed_2024_现代干练男声.wav` | 8.98s |
+
+### 如何切换主力音色
+选定目标音色后，仅需一行配置即可全局生效：
+1. **全局默认生效**：在项目根目录 `.env` 中设置：
+   ```env
+   TTS_PROVIDER=chattts
+   CHATTTS_SEED=2222   # 替换为你挑选的 Seed，如 6666 或 3333
+   ```
+2. **单分镜脚本独立指定**：在 `content/scripts/*.json` 脚本元数据中覆盖：
+   ```json
+   {
+     "project": "my_video",
+     "engine": "chattts",
+     "voice": "6666"
+   }
+   ```
+
+---
+
+## 5. 复现与一键批量命令
 
 ```bash
-# 1. 批量生成全部 11 支长视频分镜脚本
+# 1. 试听生成 ChatTTS 10 大精选音色样本
+python scripts/generate_chattts_voice_samples.py
+
+# 2. 批量生成全部 11 支长视频分镜脚本
 python scripts/generate_all_scripts.py
 
-# 2. 单独测试任意长视频 (以 07 号 Transformer 为例)
-python scripts/pipeline.py --script content/scripts/07_transformer_flagship_case.json --project 07_transformer_case_study_kokoro --render --concurrency 4
+# 3. 单独测试任意长视频 (以 04 号 Cloudflare 为例)
+python scripts/pipeline.py --script content/scripts/04_cloudflare_edge_computing.json --project 04_cloudflare_ecosystem_chattts --render --concurrency 4
 
-# 3. 批量中枢自动生产验收全部 11 支成片
+# 4. 批量中枢自动生产验收全部 11 支成片
 python scripts/batch_render_all.py
 ```
