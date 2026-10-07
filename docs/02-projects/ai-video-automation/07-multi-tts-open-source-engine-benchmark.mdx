@@ -1,7 +1,7 @@
 ---
 title: "07. 多开源 TTS 声学引擎横评与 10+ 深度长视频工业化实战"
 description: "全面对比 GPT-SoVITS、ChatTTS、Kokoro-82M、F5-TTS 与 Edge-TTS 本地 CPU 推理性能，发布 10+ 支两分钟以上深度长视频实战验收与全链路工作流沉淀。"
-slug: multi-tts-open-source-engine-benchmark
+slug: /projects/ai-video-automation/multi-tts-open-source-engine-benchmark
 sidebar_position: 7
 ---
 
@@ -46,8 +46,6 @@ flowchart TD
     Remotion --> Out[out/*.mp4 1080p 60fps 广播级成片]
 ```
 
-### 生产项目清单
-
 ### 生产项目清单与成片矩阵 (全部 >= 120 秒)
 
 | # | 视频项目与主题 | 声学方案 | 音色代码 / 种子风格 | 生产总帧数 (30fps) | 实际时长 | 文件体积 | 质量验收状态 |
@@ -81,8 +79,8 @@ flowchart TD
    - Paraformer 输出带词级别物理声学起止区间 `res[0]['timestamp']`，精准捕捉发音停顿、重音与吞吐韵律；
    - 保留 SenseVoice-Small 作为自适应降级兜底方案，兼顾喜怒哀乐情绪标签提取。
 2. **严密的时间轴单调性与边界钳制**：
-   - 针对字词区间执行单调性强制约束：$start\_ms \ge prev\_end\_ms$；
-   - 终点保护：$end\_ms = \min(duration, \max(start\_ms + 100, end\_ms))$，彻底解决相邻字幕重叠与回退穿梭。
+   - 针对字词区间执行单调性强制约束：`start_ms >= prev_end_ms`；
+   - 终点保护：`end_ms = min(duration, max(start_ms + 100, end_ms))`，彻底解决相邻字幕重叠与回退穿梭。
 3. **契约文字原稿保真原则**：
    - 严禁将 ASR 识别文本直接充当渲染字幕，避免语音识别在面对专有名词（如 Cloudflare, RoPE, SwiGLU, Docker）时出现的同音错别字；字幕 100% 继承分镜脚本原稿。
 
