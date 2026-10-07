@@ -164,34 +164,64 @@ public/
 
 ---
 
-## 🎨 九、 De-AI 黑曜极简视觉体系与 Lower-Third 字幕 Dock
+## 🎨 九、 De-AI 旗舰级视觉体系与影视级色彩流派系统
 
-针对传统 AI 视频“塑料感重、俗套大饱和度渐变、荧光黄字”的质感痛点，系统全面重构为对标 **Linear / Apple Keynote / 影视飓风** 的高工艺黑曜极简工科美学：
+针对传统 AI 视频“塑料感重、俗套大饱和度渐变、廉价荧光字”的质感痛点，系统深入汲取 **Linear.app**、**Vercel Geist**、**Motion Canvas (14k+ Stars)**、**Aceternity UI** 与 **影视飓风** 的工业级设计语言，构筑了高工艺的 De-AI 视觉体系与 4 大旗舰级色彩流派系统：
 
 ```mermaid
 flowchart TD
-    subgraph DeAI["🎨 高工艺 De-AI 视觉规范"]
-        A["🌌 程序化工程点阵背景<br/>(ProceduralBackground.tsx)"]
-        B["🎬 沉稳 Ken Burns 慢推运镜<br/>(scale 1.00 ➔ 1.025)"]
-        C["📱 亚克力 Lower-Third 沉浸 Dock<br/>(DynamicSubtitles.tsx)"]
-        D["⚡ 分镜时序步进脉冲高亮<br/>(ArchitectureTopology & Cards)"]
+    subgraph DeAI["🎨 高工艺 De-AI 视觉与色彩体系"]
+        A["🌌 程序化工程点阵与透气暗角<br/>(ProceduralBackground.tsx)"]
+        B["💡 摄影棚顶光漫射聚光灯<br/>(Aceternity Studio Spotlight)"]
+        C["🍱 双层镜面高光便当盒卡片<br/>(Bento Grid Double Specular)"]
+        D["🎬 沉稳 Ken Burns 慢推运镜<br/>(scale 1.00 ➔ 1.025)"]
+        E["📱 亚克力 Lower-Third 沉浸 Dock<br/>(DynamicSubtitles.tsx)"]
+        F["⚡ 分镜时序步进脉冲高亮<br/>(ArchitectureTopology & Cards)"]
     end
 ```
 
-### 1. 三套工程主题系统 (`src/styles/theme.ts`)
-- **`obsidian-minimal` (默认旗舰)**：深灰黑曜石放射渐变底色，极细白/石墨灰冷感排版，60% 透明度高对比卡片配合微米级白边边框；
-- **`blueprint-engineering` (蓝图工科)**：深空藏青网格背景，配合高对比天青蓝/翡翠绿节点指示，适配系统与芯片工程；
-- **`cinema-editorial` (影视杂志)**：大地色温极暗质感，高雅琥珀金点缀，适合极客历史与开源纪录片解说。
+### 1. 四大旗舰级色彩流派 (`src/styles/theme.ts`)
 
-### 2. 电影级 Lower-Third 字幕 Dock (`DynamicSubtitles.tsx`)
+| 流派标识 (`theme`) | 中文名称 | 设计系统溯源与美学特征 | 核心色彩与顶光漫射 | 最佳适配场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`linear-graphite`** *(默认旗舰)* | **Linear 极客冷灰** | **Linear.app / Raycast**<br/>石墨炭灰深色背景 + 柔和靛蓝/紫微光，顶级精英开发者工具质感 | 炭灰底 `#090a0f`<br/>靛蓝顶光 `rgba(99, 102, 241, 0.35)`<br/>冷白文字 `#f8fafc` | AI 智能体、现代开发者工具、SaaS 架构 |
+| **`vercel-geist`** | **Vercel 纯净金属** | **Vercel Geist / Apple Keynote**<br/>黑白纯净高反差，极致克制与工业秩序感，零多余杂色 | 纯黑底 `#000000`<br/>冷白顶光 `rgba(255, 255, 255, 0.20)`<br/>高反差亮白 `#ffffff` | 芯片底层、前沿技术发布、严谨工程规范 |
+| **`motion-canvas-warm`** | **Motion Canvas 温润粉彩** | **Motion Canvas / 3Blue1Brown**<br/>温润深炭灰底色 + 柔和琥珀金与薄荷绿，久看不累 | 暖炭灰底 `#13141a`<br/>琥珀顶光 `rgba(245, 158, 11, 0.28)`<br/>香槟暖白 `#fef3c7` | 算法推演、数学物理、系统原理科普教程 |
+| **`cyber-blueprint`** | **Cyber Blueprint 深海蓝图** | **GitHub Unwrapped / Azure Blueprint**<br/>深邃海渊蓝 + 荧光天青网格，专为内核与微服务打造 | 海渊蓝 `#041022`<br/>天青顶光 `rgba(56, 189, 248, 0.38)`<br/>冰蓝高光 `#f0f9ff` | 分布式微服务、Linux 内核、云原生网络拓扑 |
+
+> *注：系统同时对 `obsidian-minimal`、`blueprint-engineering`、`cinema-editorial` 提供完整向下兼容别名。*
+
+### 2. 摄影棚级漫射聚光灯模型 (`SpotlightConfig`)
+传统黑色背景容易显得沉闷与廉价。`ProceduralBackground.tsx` 引入了摄影棚顶光模型：
+- **柔和椭圆漫射**：在画面正上方中心锚定大范围椭圆渐变光晕（`radial-gradient`），配合轻量化 `blur(45px)` 滤镜消除锯齿；
+- **微呼吸动态**：顶光透明度随正弦物理周期微幅呼吸（`[0.88, 1.0]`），赋予画面生机；
+- **电影级暗角 (Vignette)**：边缘暗角处理增强景深，使中间卡片内容更具悬浮通透感。
+
+### 3. 便当盒双层镜面高光 (Bento Double Specular Highlights)
+卡片视觉摆脱粗暴的单色实线描边，采用现代顶级 UI 的双层高光体系：
+- **外层环境光晕**：`boxShadow: 0 24px 48px -12px rgba(0,0,0,0.85)` 带来沉稳悬浮感；
+- **内层镜面反射 (Top Specular)**：`inset 0 1px 0 rgba(255, 255, 255, 0.14)`（激活态为 `0.22`），模拟光线从上方打在磨砂玻璃边缘的精密物理反光；
+- **底部能量光条**：卡片底缘附带轻微发光细线，提示激活态卡片。
+
+### 4. 电影级 Lower-Third 字幕 Dock (`DynamicSubtitles.tsx`)
 - **告别土味荧光黄**：彻底剔除 25px 大散焦发光滤镜（`drop-shadow`），采用 Apple 风格底部居中悬浮胶囊；
 - **深层亚克力毛玻璃**：`backdropFilter: blur(20px)` 配合超低透明度背景与 1px 细边框；
 - **微停顿平滑桥接**：相邻短句在 `<= 12` 帧（400ms）自然吸气微停顿期间自动平滑桥接，彻底消除字闪烁现象；
 - **状态指示光点**：Dock 左侧内置极简状态指示光点（联动当前主题高亮色与微发光辉光）。
 
-### 3. 长分镜时序逐级高亮与微运镜
+### 5. 长分镜时序逐级高亮与微运镜
 - **Ken Burns 慢推运镜**：在分镜时长内将内容层比例从 `1.000` 匀速推至 `1.025` 并轻移 Y 轴，打破长镜头静态死板感；
 - **步进式聚焦脉冲**：根据当前分镜进度 `sceneProgress = frame / durationInFrames`，自动按时间窗口高亮当前卡片与拓扑节点，提供专属辉光、1.025x 微缩放与脉动指示光点，牢牢锁定观众视觉焦点。
+
+### 6. 实时样片对比与静态帧截取
+在 `src/Root.tsx` 中注册了 4 个独立的演示 Composition，方便创作者在 Remotion Studio 中横向比对：
+```bash
+# 截取 4 大旗舰流派高清 1080p 静态定格样张
+npx remotion still src/index.ts DemoLinearGraphite out/demo_linear_graphite.png --frame=25
+npx remotion still src/index.ts DemoVercelGeist out/demo_vercel_geist.png --frame=25
+npx remotion still src/index.ts DemoMotionCanvasWarm out/demo_motion_canvas_warm.png --frame=25
+npx remotion still src/index.ts DemoCyberBlueprint out/demo_cyber_blueprint.png --frame=25
+```
 
 ---
 

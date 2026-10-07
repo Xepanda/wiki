@@ -127,10 +127,11 @@ python scripts/validator.py --project my_project
    python scripts/create_script_from_topic.py \
      --topic "Redis 核心架构与高性能底层原理" \
      --project redis_architecture_demo \
-     --theme obsidian-minimal \
+     --theme linear-graphite \
      --engine chattts \
      --voice 4444
    ```
+   * **四大旗舰色彩流派**：`--theme` 支持 `linear-graphite` (默认旗舰极客冷灰), `vercel-geist` (纯净金属单色), `motion-canvas-warm` (温润粉彩工科), `cyber-blueprint` (深海蓝图架构)；
    * **自动匹配 5 大技术领域模板**：`database_storage`（存储/跳表/WAL）、`ai_agent`（LLM/RAG/Attention）、`devops_infra`（K8s/容器/网关）、`hardware_iot`（MCU/FOC/DMA）、`system_architecture`（高可用/微服务）；
    * **标准化图元组装**：自动组装 `ArchitectureTopology`（拓扑节点与带方向链路）、`MetricComparison`（KPI 性能比率对照）与 `TerminalWindow`（极客终端代码块）；
    * **输出落盘**：生成至 `content/scripts/<project>.json`，已注入 `theme` 与默认音色配置。
