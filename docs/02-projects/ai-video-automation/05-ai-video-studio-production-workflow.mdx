@@ -148,13 +148,16 @@ python scripts/validator.py --project my_project
    - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
    - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕，就绪后全局 BGM 自动启用人声动态避让（Audio Ducking）。
 
-3. **网页交互预览与高并发导出**：
+3. **网页交互预览与高并发导出 (支持横竖屏双端交付)**：
    ```bash
    # 启动本地实时交互剪辑台 (浏览器访问 localhost:3000)
    npm run dev
 
-   # 榨干 5800H 8核算力，导出 1080p 30/60fps MP4
+   # 榨干 5800H 8核算力，导出 16:9 横屏高清长视频 (B站 / YouTube)
    npx remotion render src/index.ts MasterVideo out/redis_architecture_demo.mp4 --concurrency=6
+
+   # 一键导出 9:16 移动竖屏短视频 (抖音 / 微信视频号 / 小红书)
+   npx remotion render src/index.ts SocialShorts out/redis_architecture_demo_shorts.mp4 --concurrency=6
    ```
 
 ---

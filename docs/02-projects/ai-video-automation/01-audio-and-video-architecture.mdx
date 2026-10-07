@@ -228,7 +228,7 @@ POLYPHONE_RULES = [
 
 ---
 
-## 🎚️ 十二、 智能音频闪避 (Audio Ducking) 与广播级声学避让
+## 🎚️ 十一、 智能音频闪避 (Audio Ducking) 与广播级声学避让
 
 传统视频制作中，背景音乐（BGM）通常采用固定音量（例如 10%）。在解说密集的段落容易掩蔽人声频率；而在分镜转场或气口停顿（>0.5s）时，又显得单薄沉寂。系统在 `src/Root.tsx` 中引入了广播级纯数学帧率自适应动态音频避让算法：
 
@@ -257,7 +257,7 @@ const speechIntervals = React.useMemo(() => {
 
 ---
 
-## 💻 十三、 极客终端打字机多行语法高亮与行号渲染 (`TerminalWindow.tsx`)
+## 💻 十二、 极客终端打字机多行语法高亮与行号渲染 (`TerminalWindow.tsx`)
 
 针对包含多行 Bash 脚本或代码片段的硬核技术场景，`TerminalWindow.tsx` 实现了智能多行格式化排版：
 
@@ -268,7 +268,7 @@ const speechIntervals = React.useMemo(() => {
 
 ---
 
-## 📱 十四、 响应式横竖屏双端自适应光栅化 (`SocialShorts` vs `MasterVideo`)
+## 📱 十三、 响应式横竖屏双端自适应光栅化 (`SocialShorts` vs `MasterVideo`)
 
 同一套分镜数据契约（`timeline.json`）需同时服务于 B站/YouTube 宽屏（1920x1080）与 抖音/小红书/微信视频号竖屏（1080x1920）。`UniversalScene.tsx` 内置了视口宽高比自适应感知：
 
@@ -279,10 +279,11 @@ const isVertical = width < height; // 9:16 移动竖屏判断
 
 - **宽屏横版 (`MasterVideo`)**：卡片采用三列水平并排（`flexDirection: 'row'`），横向展开展示丰富细节；
 - **移动竖屏 (`SocialShorts`)**：容器自动切换为纵向堆叠（`flexDirection: 'column'`），动态收紧外边距，标题与字号适配 1080px 宽度安全区，卡片内容纵向呼吸感展开，彻底杜绝横向挤压变形。
+> *注：脚手架脚本（`create_script_from_topic.py`）生成的工程默认全面采用 `UniversalScene`，开箱即支持横竖屏自适应光栅化导出。*
 
 ---
 
-## ⚡ 十五、 TTS 音频增量 MD5 缓存与秒级流水线复用 (`.audio_cache.json`)
+## ⚡ 十四、 TTS 音频增量 MD5 缓存与秒级流水线复用 (`.audio_cache.json`)
 
 在大规模长视频制作中，修改脚本某一幕的文本往往不需要重新合成整片音频。`scripts/generate_audio.py` 引入了增量声学 MD5 缓存中枢：
 
@@ -299,7 +300,7 @@ def compute_scene_cache_key(text: str, provider: str, voice: str, normalize_phon
 
 ---
 
-## 🗄️ 十六、 本地模型缓存与资产清单
+## 🗄️ 十五、 本地模型缓存与资产清单
 
 所有依赖与模型均已缓存在本地，开箱即用，无需再次连接网络拉取：
 
@@ -316,7 +317,9 @@ D:\Projects\ai-video-studio\public\
 │   ├── bgm_cyber_ambient.wav                              # 120s 赛博科技氛围背景垫乐
 │   ├── sfx_transition.wav                                 # 0.8s 场景转场呼啸音效
 │   └── sfx_pop.wav                                        # 0.15s 卡片弹入轻脆敲击音
-└── projects\                                              # 多工程物理隔离资产库 (含 .audio_cache.json)
+└── projects\<project>\audio\
+    ├── scene_01.wav                                       # 分镜专属配音干声
+    └── .audio_cache.json                                  # 项目专属增量 MD5 缓存索引
 ```
 
 
