@@ -146,21 +146,22 @@ ChatTTS 的核心优势在于通过 `torch.manual_seed(seed)` 与 `chat.sample_r
 | **Voice 09** | `1984` | 磁性电影解说 | 叙事氛围感与电影感强烈，适合大叙事、开源哲学与极客心路历程 | `out/chattts_voice_samples/voice_09_seed_1984_磁性电影解说.wav` | 9.15s |
 | **Voice 10** | `2024` | 现代干练男声 | 干练有力，商务与极客兼顾，适合前沿技术发布会与开源项目宣发 | `out/chattts_voice_samples/voice_10_seed_2024_现代干练男声.wav` | 8.98s |
 
-### 如何切换主力音色
-选定目标音色后，仅需一行配置即可全局生效：
-1. **全局默认生效**：在项目根目录 `.env` 中设置：
-   ```env
-   TTS_PROVIDER=chattts
-   CHATTTS_SEED=2222   # 替换为你挑选的 Seed，如 6666 或 3333
-   ```
-2. **单分镜脚本独立指定**：在 `content/scripts/*.json` 脚本元数据中覆盖：
-   ```json
-   {
-     "project": "my_video",
-     "engine": "chattts",
-     "voice": "6666"
-   }
-   ```
+### 默认音色标准决策与配置生效
+经试听评审，系统正式确立 **Voice 03（Seed `4444` · 随和生活男声）** 为后续视频生产的**默认标准音色**：
+- **听感特质**：语气自然亲切、随和调侃、富有生活化呼吸停顿，既有极客技术拆解的清晰度，又彻底消除传统 AI 播音腔的机械冰冷感。
+- **全局生效配置**：在项目根目录 `.env` 中已锁定默认配置：
+  ```env
+  TTS_PROVIDER=chattts
+  CHATTTS_SEED=4444
+  ```
+- **分镜级独立定制**：若特定长视频或特殊角色需要切换（如知性科技女声或深沉工科讲师），仍可在 `content/scripts/*.json` 中指定：
+  ```json
+  {
+    "project": "my_video",
+    "engine": "chattts",
+    "voice": "3333"
+  }
+  ```
 
 ---
 
