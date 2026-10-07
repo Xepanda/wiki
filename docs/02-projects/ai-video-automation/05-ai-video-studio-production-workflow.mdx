@@ -86,7 +86,7 @@ export const MyScene = () => (
 ┌─────────────────────────────────────────────────────────────┐
 │ 阶段 1：文案与分镜合规审查 (字数/语速比 4.5字/s, 多音字注音)│
 ├─────────────────────────────────────────────────────────────┤
-│ 阶段 2：声音与毫秒打点审查 (SenseVoice 连续性, 情绪匹配)   │
+│ 阶段 2：声音与毫秒打点审查 (Paraformer 物理打点, 单调性)   │
 ├─────────────────────────────────────────────────────────────┤
 │ 阶段 3：视觉动效与安全区审查 (平台 Safe Zone, 物理弹簧阻尼) │
 ├─────────────────────────────────────────────────────────────┤
@@ -96,11 +96,23 @@ export const MyScene = () => (
 └─────────────────────────────────────────────────────────────┘
 ```
 
-其中 **阶段 4** 可由终端脚本全自动执行：
+其中 **阶段 4** 可由终端脚本全自动执行，支持隔离项目指定：
 ```bash
+# 验证全局镜像时间轴
 python scripts/validator.py
+
+# 验证指定隔离项目的时间轴与专属资产
+python scripts/validator.py --project my_project
 ```
-若出现任何音频 404、视频缺失、分镜帧数计算断层，脚本将直接退出并报出详细上下文，严禁带病渲染。
+
+门禁执行全量自动化断言：
+1. **音频资产健全性**：验证每个分镜的 `audioFile` 真实物理存在，若开启 `enableBgm`/`enableSfx` 则强校验 `bgm_cyber_ambient.wav` 与 `sfx_transition.wav`；
+2. **时间轴帧契约单调性**：分镜起始帧必须严格单调递增，无缝衔接且总帧数严格等于所有分镜时长之和；
+3. **词级与短句打点完整性 (`validate_words`)**：
+   - 验证分镜词级数组非空且字词文本有效；
+   - 验证每个短句的物理毫秒 `[startMs, endMs]` 严格递增且不越界；
+   - 验证渲染帧映射 `[startFrame, endFrame]` 落在分镜自身时长区间之内；
+   - 智能预警：对帧长少于 5 帧（约 0.16s）的过激闪烁短句报出 Warning 提示。
 
 ---
 
@@ -108,20 +120,24 @@ python scripts/validator.py
 
 创作者日常生产视频只需 3 个标准化动作：
 
-1. **填写需求表**：
-   复制 `templates/PROJECT_SPEC_TEMPLATE.md` 为 `my_project.md`，填入分镜文案、画面类型和 Google Flow 提示词需求。
-2. **运行打点流水线**：
+1. **准备分镜需求脚本**：
+   在 `content/scripts/` 下编写结构化分镜脚本（或参考 `templates/PROJECT_SPEC_TEMPLATE.md`），指定分镜文本、画面类型（如 `ArchitectureTopology`, `MetricComparison`, `TerminalWindow` 等）。
+2. **运行全自动流水线（支持项目物理隔离）**：
    ```bash
-   python scripts/pipeline.py --project my_project
+   # 全链路一键执行：TTS合成 ➔ 自愈式音效检查 ➔ 声学打点 ➔ 质量门禁
+   python scripts/pipeline.py --script content/scripts/my_script.json --project my_project --isolated
    ```
-   自动完成配音生成、SenseVoice 毫秒打点与数据契约自动审查。
-3. **网页预览与并发导出**：
+   - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，输出至 `public/projects/my_project/audio/`；
+   - **步骤 0.5**：自愈式音频资产巡检，自动按需生成缺少的 120s BGM 与转场 SFX；
+   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/my_project/timeline.json` 并实时镜像至 `public/timeline.json`；
+   - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕。
+3. **网页交互预览与高并发导出**：
    ```bash
    # 启动本地实时交互剪辑台 (浏览器访问 localhost:3000)
    npm run dev
 
-   # 榨干 5800H 8核算力，导出 1080p MP4
-   npx remotion render src/index.ts MasterVideo out/final.mp4 --concurrency=6
+   # 榨干 5800H 8核算力，导出 1080p 30/60fps MP4
+   npx remotion render src/index.ts MasterVideo out/my_project.mp4 --concurrency=6
    ```
 
 ---
@@ -132,3 +148,4 @@ python scripts/validator.py
 * 📜 **操作总规程**：[`WORKFLOW.md`](https://github.com/Xepanda/ai-video-studio/blob/master/WORKFLOW.md)
 * 🔍 **质检验收清单**：[`AUDIT_CHECKLIST.md`](https://github.com/Xepanda/ai-video-studio/blob/master/AUDIT_CHECKLIST.md)
 * 📋 **分镜制作模板**：[`PROJECT_SPEC_TEMPLATE.md`](https://github.com/Xepanda/ai-video-studio/blob/master/templates/PROJECT_SPEC_TEMPLATE.md)
+
