@@ -80,9 +80,10 @@ python D:/Projects/test_faster_whisper_ms.py
 对于视频制作，声音是整部作品的“灵魂与骨架”：
 
 ### 1. 核心主力方案：本地 ChatTTS（口语化对话与多元种子声学引擎）
-* **定位**：**当前系统第一主力方案**；
-* **优势**：纯本地 CPU 离线推理，极高自然度的口语化叙事、真实的换气停顿与微小笑声叹息，完美消解“AI 播音腔”的机械感；
-* **音色定制**：通过离散随机数种子（Seed）确定性锁定不同男女音色（如 2222 沉稳极客男声、3333 知性科技女声、6666 阳光青年男声等）；
+* **定位**：**当前系统官方默认第一主力方案**；
+* **默认标准音色**：正式锁定 **Seed `4444`（随和生活男声）** 为系统生产默认标准（兼具生活随和感、清晰度与极客对话质感，彻底消除冰冷机械感）；
+* **优势**：纯本地 CPU 离线推理，极高自然度的口语化叙事、真实的换气停顿与微小叹息，完美消解传统 TTS 的死板播音腔；
+* **音色定制**：通过离散随机数种子（Seed）确定性锁定不同男女音色（如 2222 沉稳极客男声、3333 知性科技女声、4444 随和生活男声、6666 阳光青年男声等）；
 * **推理性能**：单句 50 字在 AMD 5800H 约 12~15 秒（RTF 0.65 实时可用）。
 
 ### 2. 专属 IP 与多轨保留方案
@@ -92,21 +93,94 @@ python D:/Projects/test_faster_whisper_ms.py
 
 ---
 
-## 🗄️ 五、 本地模型缓存与资产清单
+## ⏱️ 五、 声学物理毫秒级对齐体系 (Paraformer + SenseVoice 双引擎)
+
+在长视频字幕渲染中，“音字脱节”和“语速波动不同步”是视觉体验的最大杀手。我们构建了兼顾**真实物理声学打点**与**情绪感知**的双引擎时间轴对齐架构：
+
+```mermaid
+flowchart TD
+    Audio["分镜音频 (*.wav)"] --> Aligner{"sensevoice_aligner.py 调度器"}
+    Aligner -->|"默认优先 (RTF ~0.06)"| Paraformer["阿里 Paraformer 大模型<br/>speech_paraformer-large-vad-punc"]
+    Paraformer -->|"提取真实物理时间戳"| TokenTimestamps["res[0]['timestamp']<br/>词/字物理毫秒起止区间 [start_ms, end_ms]"]
+    TokenTimestamps --> ClauseMatcher["子句-物理区间映射算法<br/>(保持单调递增与边界绝对钳制)"]
+
+    Aligner -.->|"降级兜底"| SenseVoice["SenseVoice-Small<br/>+ 情绪标签提取 + 字符加权插值"]
+    ClauseMatcher --> TimelineContract["public/timeline.json 标准契约<br/>(精准到帧的 startFrame / endFrame)"]
+```
+
+### 1. 物理打点核心优势
+- **摆脱纯字符比例插值假定**：说话人语速并非均匀恒定，遇到术语或思考时会有明显的停顿和拖长。Paraformer 提取音频真实的声学能量包络与音素边界，捕捉纳秒级真实发音起止。
+- **单调性与边界严密守护**：强制 `start_ms >= prev_end_ms`，终点 `end_ms = min(duration, max(start_ms + 100, end_ms))`，确保相邻字词不出现重叠或回溯，字幕切换丝滑流畅。
+
+---
+
+## 🧩 六、 ChatTTS 长文本智能分句与自回归自愈机制
+
+ChatTTS 属于基于离散自回归 Token 的声学模型，当单次推理文本过长（> 60 字符）时容易出现**自回归注意力发散、尾音吞字、重复幻觉或乱语**。
+
+我们在 `scripts/tts_chattts.py` 中实现了**标点语义感知分句与跨句换气流式拼接架构**：
+1. **智能断句**：以句号、问号、叹号、分号及逗号为语义停顿边界，动态拆分为不超过 55 字符的自然短语；
+2. **声学嵌入持久化**：统一传递固定的 `spk_emb` 说话人向量，确保同分镜下各短句音色绝对一致；
+3. **自然换气静音插入**：在短句间程序化插入 200ms 的真实物理静音切片（`np.zeros(int(sample_rate * 0.20))`），完美模拟真人讲授时的呼吸节律；
+4. **单通道升维防御**：使用 `np.atleast_1d(np.squeeze(arr))` 杜绝不同短句间 array 形状不一致导致的拼接异常。
+
+---
+
+## 🎵 七、 Remotion 视听工业化增强模态
+
+### 1. 纯算法无版权 BGM 与动态音效
+为了实现零外部版权风险、自给自足的工业级听感，系统内置了纯数学谐波合成器 `scripts/generate_sfx_bgm.py`：
+- **赛博氛围垫乐 (`bgm_cyber_ambient.wav`)**：120 秒无缝循环合成器 Pad，基于 Cmaj9/Am9/Fmaj7 和弦进行，经双耳微失谐（Binaural Detuning）与 LFO 呼吸低通滤波平滑处理，峰值规范化在 -12 dBFS，在 Remotion 中实现首尾平滑单调淡入淡出。
+- **电影级转场音效 (`sfx_transition.wav`)**：0.8 秒指数对数扫频白噪声配合立体声乒乓声相，用于场景切换。
+- **卡片弹入轻脆敲击音 (`sfx_pop.wav`)**：0.15 秒高频指数衰减正弦波，完美配合 UI 弹簧卡片弹出。
+- **Remotion 布局安全保护**：音效组件 `<Sequence>` 统一声明 `layout="none"`，杜绝 Remotion 默认绝对定位蒙层破坏 Flexbox 布局结构。
+
+### 2. SVG 架构拓扑流与 KPI 基准对比视觉图元
+为丰富技术视频的表现力，在 `src/components/` 扩展了工业级动态图元：
+- **`ArchitectureTopology.tsx`**：基于 SVG 三次贝塞尔曲线（Cubic Bezier）绘制链路轨道，配合发光脉冲粒子沿着轨迹平滑流动，支持 `viewBox="0 0 1500 520" preserveAspectRatio="none"`，全面适配横屏（16:9）与竖屏（9:16）；
+- **`MetricComparison.tsx`**：支持双柱/多柱 Spring 阻尼弹簧对比进度条，动态显示数值差值与比率胶囊徽标，胜任技术方案基准对比场景。
+
+---
+
+## 🏢 八、 多项目资产物理隔离机制
+
+针对多视频并发制作时音频素材互相踩踏的问题，系统全面落地项目级物理隔离规范：
+
+```text
+public/
+├── audio/                      # 全局通用音效与背景音乐 (bgm_*, sfx_*)
+├── projects/
+│   ├── 04_cloudflare_chattts/  # 独立项目 A
+│   │   ├── audio/              # 分镜独立音频 (scene_01.wav, scene_02.wav)
+│   │   └── timeline.json       # 项目 A 独立时钟契约
+│   └── 05_taishanpai_chattts/   # 独立项目 B
+│       ├── audio/              # 分镜独立音频
+│       └── timeline.json       # 项目 B 独立时钟契约
+└── timeline.json               # 当前活动项目镜像（供 Remotion dev 实时预览）
+```
+
+- **隔离运行**：`python scripts/pipeline.py --project <name> --isolated` 全自动将音频输出、ASR 打点与契约文件归档至项目专属空间；
+- **无缝预览**：对齐脚本在写入专属时间轴时，自动将契约镜像至 `public/timeline.json`，无需手动复制即可在 `npm run dev` 实时热更预览。
+
+---
+
+## 🗄️ 九、 本地模型缓存与资产清单
 
 所有依赖与模型均已缓存在本地，开箱即用，无需再次连接网络拉取：
 
 ```text
 C:\Users\ePanda\.cache\modelscope\models\
-├── iic--SenseVoiceSmall               # SenseVoice 极速情绪语音识别模型
-├── Systran--faster-whisper-small     # faster-whisper CTranslate2 语言模型
-├── iic--speech_fsmn_vad...            # FSMN 毫秒级停顿与静音检测模型
-└── iic--punc_ct-transformer...        # 智能标点符号自动恢复模型
+├── iic--SenseVoiceSmall                                   # SenseVoice 极速情绪语音识别模型
+├── iic--speech_paraformer-large-vad-punc_asr_nat-zh-cn... # Paraformer 工业级物理毫秒打点模型
+├── Systran--faster-whisper-small                         # faster-whisper CTranslate2 语言模型
+├── iic--speech_fsmn_vad...                                # FSMN 毫秒级停顿与静音检测模型
+└── iic--punc_ct-transformer...                            # 智能标点符号自动恢复模型
 
-D:\Projects\docker-tutorial-remotion\public\
-├── cover.jpg                          # AI 自动生成的 16:9 赛博朋克极客封面
-├── audio_linux.mp3                    # Linux 实战配音素材 (云希音色)
-├── audio_git.mp3                      # Git 架构对比配音素材 (云健音色)
-├── audio_esp32.mp3                    # ESP32 硬件实操配音素材 (晓晓音色)
-└── real_sample.mp4                    # 用于画中画混剪的真实手机视频原片
+D:\Projects\ai-video-studio\public\
+├── audio\
+│   ├── bgm_cyber_ambient.wav                              # 120s 赛博科技氛围背景垫乐
+│   ├── sfx_transition.wav                                 # 0.8s 场景转场呼啸音效
+│   └── sfx_pop.wav                                        # 0.15s 卡片弹入轻脆敲击音
+└── projects\                                              # 多工程物理隔离资产库
 ```
+

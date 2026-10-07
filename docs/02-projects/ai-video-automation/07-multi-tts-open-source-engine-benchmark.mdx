@@ -74,16 +74,17 @@ flowchart TD
 2. **纯 CPU 下扩散流匹配欠拟合**：F5-TTS 在 Windows 纯 CPU 环境且步数受限时容易发生声学动量塌陷，导致前序分镜输出低音量甚至静音。
 3. **最佳工程实践**：对本地纯 CPU 离线批处理场景，**优先使用 ChatTTS**，利用离散种子（如 2222、4444、6666、8888、3333、5555、7777）提供极其自然、发音清晰且完全确定性的口语化音色矩阵。
 
-### 3.2 字幕与声音精准配套的三大关键算法改进
-针对早前 4、5、6 号视频中出现的“字幕字数与声音节奏偶发脱节”问题，我们完成三大底层改造：
-1. **短句字数加权持续时间分配**：
-   - **原先问题**：简单按照短句数量均分分镜总时长（`duration // len(chunks)`），导致 4 个字的短句和 20 个字的长句显示时长相同，短句显得漫长呆滞，长句一闪而过。
-   - **改进算法**：基于各短句真实字符长度进行动态加权：
-     $$\text{chunk\_frames}_i = \text{total\_frames} \times \frac{\text{len}(\text{chunk}_i)}{\sum \text{len}(\text{chunk}_k)}$$
-2. **契约文字原稿保真原则**：
-   - 彻底废除将 ASR 识别文本直接充当渲染字幕的做法，避免语音识别器在面对专业缩写（如 Cloudflare、RoPE、SwiGLU）时产生的同音错别字。字幕完全继承输入分镜脚本的原稿内容，保持 100% 专业准确度。
-3. **Remotion 序列相对帧坐标安全校验**：
-   - 修复 `DynamicSubtitles.tsx` 中将分镜内部相对帧（0 ~ durationInFrames）误判为全局绝对帧的条件边界，增加首字偏置校验与尾句防闪烁兜底，确保每句话准确入场、平滑衔接。
+### 3.2 字幕与声音精准配套：从字符插值升阶至 Paraformer 真实声学物理打点
+早前版本中，字词时间戳主要依赖字符数加权插值，遇到语速波动、短暂停顿时容易产生字幕脱节。我们对对齐系统进行了全方位的工业级重构：
+1. **双引擎对齐中枢 (`scripts/sensevoice_aligner.py`)**：
+   - 默认启用阿里 **Paraformer 大模型** (`speech_paraformer-large-vad-punc`) 作为第一优先级对齐引擎，单核 CPU 推理 RTF 达 0.06；
+   - Paraformer 输出带词级别物理声学起止区间 `res[0]['timestamp']`，精准捕捉发音停顿、重音与吞吐韵律；
+   - 保留 SenseVoice-Small 作为自适应降级兜底方案，兼顾喜怒哀乐情绪标签提取。
+2. **严密的时间轴单调性与边界钳制**：
+   - 针对字词区间执行单调性强制约束：$start\_ms \ge prev\_end\_ms$；
+   - 终点保护：$end\_ms = \min(duration, \max(start\_ms + 100, end\_ms))$，彻底解决相邻字幕重叠与回退穿梭。
+3. **契约文字原稿保真原则**：
+   - 严禁将 ASR 识别文本直接充当渲染字幕，避免语音识别在面对专有名词（如 Cloudflare, RoPE, SwiGLU, Docker）时出现的同音错别字；字幕 100% 继承分镜脚本原稿。
 
 ### 3.3 Windows 下音频后端的 soundfile 补丁
 在 Windows 环境下，直接调用 `torchaudio.load` 时若缺少编译绑定的 FFmpeg DLL，会抛出 `RuntimeError: Failed to load libtorchcodec_core`。
@@ -123,7 +124,23 @@ model = AutoModel(
 - **标题与徽标自适应**：弹性阻尼进入，渐变发光文本。
 - **极客代码终端 (`TerminalWindow`)**：内置语法高亮与打字机光标。
 - **架构卡片组 (`cards`)**：多层玻璃拟态半透明浮动卡片。
-- **逐字弹跳字幕 (`DynamicSubtitles`)**：基于加权对齐打点，活跃字词毫秒级缩放与粒子发光。
+- **SVG 架构拓扑流 (`ArchitectureTopology`)**：带流光脉冲粒子的三次贝塞尔平滑轨道，响应式适配横竖屏。
+- **KPI 基准对比矩阵 (`MetricComparison`)**：Spring 阻尼双柱对比条与差值胶囊徽标。
+- **逐字弹跳字幕 (`DynamicSubtitles`)**：基于 Paraformer 物理打点，活跃字词毫秒级缩放与粒子发光。
+
+### 3.6 ChatTTS 长文本自回归退化根因与标点断句流式拼接
+在长达 200+ 字符的段落中，自回归模型容易因累积误差出现语速失控、吞尾字或幻觉乱语。
+我们在 `scripts/tts_chattts.py` 中落地了分治拼接算法：
+- **阈值切分**：以 55 字符为上限，优先按句号、问号、叹号，次选逗号、分号进行短语断句；
+- **声学特征锁相**：全程使用单次生成的同一 `spk_emb` 传递至各短句推理；
+- **呼吸静音插入**：在断句之间插入 200ms 的纯物理零值静音采样（`np.zeros`），极大增强听觉舒适度；
+- **张量升维保护**：`np.atleast_1d(np.squeeze(arr))` 防范单维与多维 Numpy 数组拼接时的维数异常。
+
+### 3.7 纯算法 BGM 与转场音效的 Remotion 零干扰挂载
+通过 `scripts/generate_sfx_bgm.py` 程序化合成 120s 赛博氛围背景音乐与转场 Swoosh 音效：
+- **无版权风险**：全纯数学弦波合成，无需外挂商用采样库；
+- **连续单调淡出**：Remotion `interpolate()` 严格钳制音量曲线，避免插值非单调越界；
+- **DOM 布局隔离**：音效组件 Sequence 声明 `layout="none"`，杜绝 Remotion 默认绝对定位包裹容器干扰底层 Flexbox 排版。
 
 ---
 
