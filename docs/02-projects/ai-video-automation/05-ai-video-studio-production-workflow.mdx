@@ -135,23 +135,29 @@ python scripts/validator.py --project my_project
    * **标准化图元组装**：自动组装 `ArchitectureTopology`（拓扑节点与带方向链路）、`MetricComparison`（KPI 性能比率对照）与 `TerminalWindow`（极客终端代码块）；
    * **输出落盘**：生成至 `content/scripts/<project>.json`，已注入 `theme` 与默认音色配置。
 
-2. **运行全自动流水线（支持项目物理隔离）**：
+2. **运行全自动流水线（支持项目物理隔离与增量缓存）**：
    ```bash
-   # 全链路一键执行：TTS合成 ➔ 自愈式音效检查 ➔ 声学打点 ➔ 质量门禁
+   # 全链路一键执行：TTS合成 ➔ 自愈式音效检查 ➔ 声学打点 ➔ 质量门禁 (未变动分镜毫秒级跳过)
    python scripts/pipeline.py --script content/scripts/redis_architecture_demo.json --project redis_architecture_demo --isolated
-   ```
-   - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，并经过 `tech_phonetic_dict.py` 发音矫正，输出至 `public/projects/<project>/audio/`；
-   - **步骤 0.5**：自愈式音频资产巡检，自动按需生成缺少的 120s BGM 与转场 SFX；
-   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
-   - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕。
 
-3. **网页交互预览与高并发导出**：
+   # 若需强制重绘全量音频（忽略 MD5 缓存）：
+   python scripts/pipeline.py --script content/scripts/redis_architecture_demo.json --project redis_architecture_demo --force
+   ```
+   - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，自动挂载 MD5 增量缓存（`.audio_cache.json`）与 `tech_phonetic_dict.py` 发音矫正，输出至 `public/projects/<project>/audio/`；
+   - **步骤 0.5**：自愈式音频资产巡检，自动按需生成缺少的 120s BGM 与转场/敲击 SFX；
+   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
+   - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕，就绪后全局 BGM 自动启用人声动态避让（Audio Ducking）。
+
+3. **网页交互预览与高并发导出 (支持横竖屏双端交付)**：
    ```bash
    # 启动本地实时交互剪辑台 (浏览器访问 localhost:3000)
    npm run dev
 
-   # 榨干 5800H 8核算力，导出 1080p 30/60fps MP4
+   # 榨干 5800H 8核算力，导出 16:9 横屏高清长视频 (B站 / YouTube)
    npx remotion render src/index.ts MasterVideo out/redis_architecture_demo.mp4 --concurrency=6
+
+   # 一键导出 9:16 移动竖屏短视频 (抖音 / 微信视频号 / 小红书)
+   npx remotion render src/index.ts SocialShorts out/redis_architecture_demo_shorts.mp4 --concurrency=6
    ```
 
 ---
