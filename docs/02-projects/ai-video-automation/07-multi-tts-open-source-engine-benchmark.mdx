@@ -140,6 +140,14 @@ model = AutoModel(
 - **连续单调淡出**：Remotion `interpolate()` 严格钳制音量曲线，避免插值非单调越界；
 - **DOM 布局隔离**：音效组件 Sequence 声明 `layout="none"`，杜绝 Remotion 默认绝对定位包裹容器干扰底层 Flexbox 排版。
 
+### 3.8 技术专有名词发音矫正与多音字归一化 (G2P Normalizer)
+在中英文混排的技术视频中，TTS 模型对专有名词缩写与行业多音字极易读错（例如将 `SwiGLU` 拆读、将 `Nginx` 读错、将 `代码行(háng)` 读为 `代码行(xíng)`）。
+我们在 `scripts/tech_phonetic_dict.py` 中落地了前置发音矫正中枢：
+- **ASCII 环视断言边界**：采用 `(?<![a-zA-Z0-9])TERM(?![a-zA-Z0-9])` 正则匹配，彻底解决 Python Unicode 模式下中英混读（如 `"在NAS上"`）`\b` 单词边界失效的经典陷阱；
+- **大小写敏感与全字保护**：严格区分大写技术缩写与小写普通单词（如 `ARM` 处理器 vs `arm` 手臂），避免误伤日常词汇；
+- **合同契约隔离保护**：发音映射仅在发给 TTS 推理的音频流文字中生效，`timeline.json` 契约与屏幕呈现字幕保持 100% 原始专有名词，杜绝屏幕字幕出现拼音替代词；
+- **总控流水线集成**：`scripts/generate_audio.py` 与 `scripts/pipeline.py` 默认开启 `--normalize_phonetics`，并可通过 `--no_normalize_phonetics` 随时回退。
+
 ---
 
 ## 4. 当前核心主力：ChatTTS 精选音色试听矩阵与 Seed 体系

@@ -120,24 +120,38 @@ python scripts/validator.py --project my_project
 
 创作者日常生产视频只需 3 个标准化动作：
 
-1. **准备分镜需求脚本**：
-   在 `content/scripts/` 下编写结构化分镜脚本（或参考 `templates/PROJECT_SPEC_TEMPLATE.md`），指定分镜文本、画面类型（如 `ArchitectureTopology`, `MetricComparison`, `TerminalWindow` 等）。
+1. **一键生成结构化分镜脚本 (CLI 脚手架)**：
+   只需提供核心技术主题，脚手架自动根据领域特征匹配专业技术文案、拓扑图与压测指标：
+   ```bash
+   # 针对具体主题一键生成 5 幕标准工程分镜 (自动推断技术领域)
+   python scripts/create_script_from_topic.py \
+     --topic "Redis 核心架构与高性能底层原理" \
+     --project redis_architecture_demo \
+     --theme obsidian-minimal \
+     --engine chattts \
+     --voice 4444
+   ```
+   * **自动匹配 5 大技术领域模板**：`database_storage`（存储/跳表/WAL）、`ai_agent`（LLM/RAG/Attention）、`devops_infra`（K8s/容器/网关）、`hardware_iot`（MCU/FOC/DMA）、`system_architecture`（高可用/微服务）；
+   * **标准化图元组装**：自动组装 `ArchitectureTopology`（拓扑节点与带方向链路）、`MetricComparison`（KPI 性能比率对照）与 `TerminalWindow`（极客终端代码块）；
+   * **输出落盘**：生成至 `content/scripts/<project>.json`，已注入 `theme` 与默认音色配置。
+
 2. **运行全自动流水线（支持项目物理隔离）**：
    ```bash
    # 全链路一键执行：TTS合成 ➔ 自愈式音效检查 ➔ 声学打点 ➔ 质量门禁
-   python scripts/pipeline.py --script content/scripts/my_script.json --project my_project --isolated
+   python scripts/pipeline.py --script content/scripts/redis_architecture_demo.json --project redis_architecture_demo --isolated
    ```
-   - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，输出至 `public/projects/my_project/audio/`；
+   - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，并经过 `tech_phonetic_dict.py` 发音矫正，输出至 `public/projects/<project>/audio/`；
    - **步骤 0.5**：自愈式音频资产巡检，自动按需生成缺少的 120s BGM 与转场 SFX；
-   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/my_project/timeline.json` 并实时镜像至 `public/timeline.json`；
+   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
    - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕。
+
 3. **网页交互预览与高并发导出**：
    ```bash
    # 启动本地实时交互剪辑台 (浏览器访问 localhost:3000)
    npm run dev
 
    # 榨干 5800H 8核算力，导出 1080p 30/60fps MP4
-   npx remotion render src/index.ts MasterVideo out/my_project.mp4 --concurrency=6
+   npx remotion render src/index.ts MasterVideo out/redis_architecture_demo.mp4 --concurrency=6
    ```
 
 ---
