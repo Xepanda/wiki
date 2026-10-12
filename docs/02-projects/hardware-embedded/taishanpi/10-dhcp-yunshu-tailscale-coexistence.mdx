@@ -409,7 +409,89 @@ sudo iptables -S INPUT
 sudo journalctl -u tailscaled -b --no-pager
 ```
 
-本次安装后检查了生效规则、helper 执行结果与 systemd 读取到的启动命令，但没有通过重启 Tailscale 或整机来完成生命周期验证。若云枢接口、隧道 IP 或合成地址范围变化，需要同步修改规则。
+本次安装后检查了生效规则、helper 执行结果与 systemd 读取到的启动命令，但没有通过重启 Tailscale 或整机来完成生命周期验证。**这个缺口在 2026-10-12 的一次整机重启中暴露了，见 6.4。** 若云枢接口、隧道 IP 或合成地址范围变化，需要同步修改规则。
+
+### 6.4 开机竞态与定时兜底（2026-10-12 补充）
+
+`ExecStartPost` 只保证 helper 在 tailscaled 主进程起来之后运行一次，**不保证它跑在 Tailscale 装完自己的规则之后**。实际观察到的顺序是：
+
+```text
+tailscaled 启动
+  → ExecStartPost 运行 helper，把例外插到 INPUT 首位
+  → Tailscale 继续初始化，把自己的 -j ts-input 插到首位
+  → 例外被挤到第 2 位，排在 ts-input 之后，失去作用
+```
+
+2026-10-12 的一次整机重启命中了这个竞态。重启后 `sudo iptables -S INPUT` 显示：
+
+```text
+-P INPUT ACCEPT
+-A INPUT -j ts-input
+-A INPUT -s 100.64.0.0/15 -d 10.251.1.1/32 -i tun0 -m conntrack --ctstate RELATED,ESTABLISHED -m comment --comment yunshu-tailscale-compat -j ACCEPT
+```
+
+例外规则存在，但排在 `ts-input` 之后。结果是**所有走云枢合成地址的服务同时失效**：claude（`ocean-code-cn.tuya-inc.com:7799`）、codex（`chatgpt.com`）、`github.com`，以及 Tailscale 自己的控制面（`controlplane.tailscale.com` 被解析成 `192.200.0.102`，导致登出）。表现是**连接超时而不是拒绝** —— SYN 发出去了、SYN-ACK 被 DROP 丢掉、TCP 永远握不上手。
+
+#### 兜底：定时把例外顶回首位
+
+新增两个单元，每 30 秒重跑一次 helper。helper 本身是"先 `-D` 再 `-I INPUT 1`"，所以无论 Tailscale 何时插入自己的规则，例外都会在一轮检查内回到首位。
+
+`/etc/systemd/system/yunshu-tailscale-compat.service`：
+
+```ini
+[Unit]
+Description=Keep the yunshu/tailscale INPUT exception at the head of the chain
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/yunshu-tailscale-compat
+NoNewPrivileges=true
+```
+
+`/etc/systemd/system/yunshu-tailscale-compat.timer`：
+
+```ini
+[Unit]
+Description=Periodically re-assert the yunshu/tailscale INPUT exception
+
+[Timer]
+OnBootSec=10s
+OnUnitInactiveSec=30s
+AccuracySec=1s
+Unit=yunshu-tailscale-compat.service
+
+[Install]
+WantedBy=timers.target
+```
+
+安装与检查：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now yunshu-tailscale-compat.timer
+systemctl is-enabled yunshu-tailscale-compat.timer
+systemctl is-active yunshu-tailscale-compat.timer
+```
+
+#### 验证方法
+
+故意往 INPUT 首位插一条干扰规则模拟 Tailscale 抢位，40 秒后检查例外是否回到首位：
+
+```bash
+sudo iptables -I INPUT 1 -s 192.0.2.0/24 -m comment --comment TEST-DUMMY -j ACCEPT
+sudo iptables -S INPUT | head -3
+sleep 40
+sudo iptables -S INPUT | head -3
+sudo iptables -D INPUT -s 192.0.2.0/24 -m comment --comment TEST-DUMMY -j ACCEPT
+```
+
+2026-10-12 实测通过：干扰规则先在第 1 位，40 秒后例外回到第 1 位。同一轮验证里三个工具同时恢复 —— `claude -p` 正常返回、`curl https://github.com/` 返回 200（走合成地址 `100.64.3.91`）、`codex exec` 正常返回。
+
+:::warning 不要把"停掉云枢再启动"当成等价操作
+排查中确认：单独 `systemctl stop yunshu-daemon` 再 `start`，云枢可能拉不到模块配置（日志出现 `Error getting module configuration: response data is null`、`pa-server-list: null`），推下来的路由只剩 `100.65.0.0/16`，合成地址依然不可达。**整机重启才能干净复位。**
+:::
 
 ## 7. 公司网页必须验证完整跳转链路
 
