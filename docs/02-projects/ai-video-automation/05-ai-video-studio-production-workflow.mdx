@@ -86,7 +86,7 @@ export const MyScene = () => (
 ┌─────────────────────────────────────────────────────────────┐
 │ 阶段 1：文案与分镜合规审查 (字数/语速比 4.5字/s, 多音字注音)│
 ├─────────────────────────────────────────────────────────────┤
-│ 阶段 2：声音与毫秒打点审查 (Paraformer 物理打点, 单调性)   │
+│ 阶段 2：声音与毫秒打点审查 (SenseVoice / Paraformer 物理打点, 单调性)   │
 ├─────────────────────────────────────────────────────────────┤
 │ 阶段 3：视觉动效与安全区审查 (平台 Safe Zone, 物理弹簧阻尼) │
 ├─────────────────────────────────────────────────────────────┤
@@ -146,7 +146,7 @@ python scripts/validator.py --project my_project
    ```
    - **步骤 0**：基于 ChatTTS（默认 Seed `4444` 随和生活男声）智能分句合成音频，自动挂载 MD5 增量缓存（`.audio_cache.json`）与 `tech_phonetic_dict.py` 发音矫正，输出至 `public/projects/<project>/audio/`；
    - **步骤 0.5**：自愈式音频资产巡检，自动按需生成缺少的 120s BGM 与转场/敲击 SFX；
-   - **步骤 1**：Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
+   - **步骤 1**：SenseVoice / Paraformer 物理声学打点，生成 `public/projects/<project>/timeline.json` 并实时镜像至 `public/timeline.json`；
    - **步骤 2**：自动化质量门禁严密拦截任何脏数据与脱节字幕，就绪后全局 BGM 自动启用人声动态避让（Audio Ducking）。
 
 3. **网页交互预览与高并发导出 (支持横竖屏双端交付)**：
@@ -171,5 +171,4 @@ python scripts/validator.py --project my_project
 * 📋 **分镜制作模板**：[`PROJECT_SPEC_TEMPLATE.md`](https://github.com/Xepanda/ai-video-studio/blob/master/templates/PROJECT_SPEC_TEMPLATE.md)
 * 🛍️ **带货短视频 SOP**：[抖音/自媒体高转化带货与切片短视频全流程 SOP](./08-live-ecommerce-short-video-pipeline.mdx)
 * 🌐 **智能浏览器与推特素材**：[浏览器自动化接管与 Twitter 多模态素材抓取管线](./09-browser-automation-and-twitter-extraction.mdx)
-
 
