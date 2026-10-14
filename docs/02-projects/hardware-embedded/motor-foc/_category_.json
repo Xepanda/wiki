@@ -1,0 +1,8 @@
+{
+  "label": "⚡ 电机控制与 FOC 硬件驱动",
+  "position": 4,
+  "link": {
+    "type": "generated-index",
+    "description": "无刷直流电机 (BLDC/PMSM)、FOC 矢量控制算法、自举升压半桥逆变硬件设计与 Remotion 动画制作全流程实战。"
+  }
+}
