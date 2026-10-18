@@ -7,6 +7,8 @@ description: 记录免费域名委派、邮件验证码访问控制、Collie Tun
 
 # 免费域名、Cloudflare Access 与 Tunnel 接入
 
+本文的 Cloudflare 配置与验收重点是 Linux Collie。Windows 使用独立 Tunnel 与 Access 应用，相关版本范围、1033 恢复及浏览器 API 401 排查见 [Windows Collie 专题](./07-windows-collie-access-and-troubleshooting.mdx)。
+
 截至 **2026-10-10（Asia/Shanghai）**，Cloudflare 入口已上线，所有者浏览器登录后能够打开 Collie，浏览器设备已配对。本机写入门禁和实际 PTY 输出通过验证；**公网浏览器实际发送终端命令、手机通过新域名访问和主机重启恢复仍待完整验收**。
 
 本文域名、邮箱、团队名均为示例。实际 Tunnel token、配对码、设备 token 和私有配置只保存在主机，不进入公开仓库。

@@ -1,0 +1,103 @@
+---
+slug: /projects/ai-agent-platform/windows-collie-access-and-troubleshooting
+title: Windows Collie、Cloudflare Access 与故障定位
+sidebar_position: 7
+description: 记录 Windows Herdr 与 Collie 经独立 Cloudflare Tunnel 暴露时的 1033、Access 401、PWA 缓存与 Herdr 管道排查。
+---
+
+# Windows Collie、Cloudflare Access 与故障定位
+
+本文记录 Windows 11 上原生 Herdr + Collie 的一次接入与排障。它使用独立 Cloudflare Tunnel 和 Access 应用；Linux Collie 与 Wiki Pages 保持各自配置。Cloudflare Tunnel 能连通不代表 Collie API 已通过 Access，也不代表 Herdr 会话稳定。
+
+## 1. 上游支持范围与本次版本
+
+上游 Windows 文档将 Windows 标为 **experimental**。当前列出的范围是 Windows 11 x64、Herdr 0.9.3 或更新版本、每台机器一个 Collie，并由 Task Scheduler 管理 Collie 生命周期；Windows Service、Windows 10、ARM、tmux/zellij 均不在支持范围。文档描述的已测试手机入口是 Tailscale Serve。Cloudflare Tunnel 属于自行提供的前置代理，需要单独验收，不因 Collie 本地运行成功而视为受上游验证。
+
+本次检查到的主机版本为 Herdr 0.9.3、Collie 1.19.2（构建 `aacece4`）。这是本次检查时的安装版本记录，不表示它仍是最新版本。更新前应对照[上游 Windows 指南](https://github.com/AltanS/collie/blob/main/docs/windows.md)及[发布页](https://github.com/AltanS/collie/releases)重新核对 Windows x64 资产和兼容范围。
+
+## 2. 访问链路与边界
+
+```mermaid
+flowchart LR
+    B["电脑 / 手机浏览器"] --> A["Cloudflare Access<br/>One-time PIN 与邮箱 Allow 策略"]
+    A --> T["独立 Windows Tunnel"]
+    T --> F["Windows cloudflared<br/>Tunnel Token 保存在本机"]
+    F --> C["Collie<br/>127.0.0.1:8787"]
+    C -->|"Windows named pipe"| H["Herdr 0.9.3"]
+    H --> CLI["Windows CLI Agent"]
+    style A fill:#f4f2ec,stroke:#d97757,stroke-width:2px
+    style C fill:#f4f2ec,stroke:#d97757,stroke-width:2px
+```
+
+本次 Windows 入口使用独立 Tunnel `collie-windows`，主机名为 `win-collie.epanda.dpdns.org`，源站为 `http://127.0.0.1:8787`，并启用 Protect with Access。未匹配的主机名返回 404。Access 的邮箱 Allow 策略控制谁能打开网站；Collie 配对控制哪个浏览器能操作终端；Herdr named pipe 则是 Collie 与终端会话之间的本机连接。这三层要分别验收。
+
+Tunnel Token、AUD、OTP、具体邮箱、配对码和私有配置不进入公开文档、截图或聊天记录。Tunnel 安装命令可能包含 Token；检查服务状态时不要复制含凭据的命令行或原始日志。
+
+## 3. Error 1033：Tunnel 连接器未运行
+
+Cloudflare 1033 表示边缘网络找不到健康的 `cloudflared` 连接器。出现该错误时，先区分 Access 应用是否存在与 Tunnel 连接器是否在线；仅看到 Access 登录页或 Cloudflare DNS 记录，不能证明 Tunnel 已连通。
+
+本次检查发现 Windows 计划任务 `cloudflared-collie-windows` 已停止。启动该任务后，任务进入运行状态，`cloudflared` 成功连接 Cloudflare，Windows 域名不再返回 1033。可在 PowerShell 检查任务状态：
+
+```powershell
+Get-ScheduledTask -TaskName 'cloudflared-collie-windows' |
+  Select-Object TaskName, State
+```
+
+若任务停止，再检查任务历史和连接器日志，然后由本机操作员启动任务：
+
+```powershell
+Start-ScheduledTask -TaskName 'cloudflared-collie-windows'
+```
+
+本次确认了手动启动后的连接恢复；整机重启后的自动启动与恢复尚未验收。cloudflared 任务与 Collie 自己的 `herdr.collie` 任务是两个不同的生命周期。
+
+## 4. 页面显示 Access refused：先检查实时 API
+
+本次 Edge 曾显示 `Access refused` 和 `Disconnected`，但 Collie 页面主体来自 Service Worker 缓存。缓存页面仍能显示旧界面，因此不能用“页面已打开”判断 Access 登录状态。
+
+分层证据如下：
+
+| 检查 | 观察结果 | 含义 |
+|---|---|---|
+| 本机 `/api/health` | HTTP 200 | Collie 本地服务可响应，不代表公网 Access 已认证 |
+| 本机 `/api/snapshot`（未带配对凭据） | HTTP 403，提示设备未配对 | Collie 配对门禁独立于 Access |
+| 公网页面中的实时 `/api/snapshot` | HTTP 401，响应来自 Cloudflare，带有 Access challenge 标记 | 当前浏览器请求没有有效 Access 会话 |
+| 页面主体 | 来自 Service Worker 缓存 | 旧界面不代表实时 API 正常 |
+| 直接导航 | 出现 Windows Collie 的 One-time PIN 登录页 | Access 前置认证页面可达 |
+
+Cloudflare Access 会验证每个受保护请求的授权 cookie。对 AJAX/API 请求，过期或缺失会话可以表现为 401，而页面导航则进入登录流程；两种响应并不矛盾。浏览器里的 `CF_AppSession` 也不能替代 Access 授权会话。
+
+排查时在 Edge 开发者工具中绕过 Service Worker，或使用干净的新标签页直接打开公网主机名。先由用户完成允许邮箱的 One-time PIN 登录，再检查实时 `/api/snapshot` 已不再返回 401，以及 Collie 是否出现已连接的终端。不要把 OTP 发给排障人员或写入记录。
+
+本次已到达登录页，但没有登录成功后的 `/api/snapshot` 和终端连接证据，所以 Access 401 的最终恢复仍待验收。
+
+## 5. Access 通过后仍显示 Disconnected：检查 Herdr
+
+Access 登录成功只会通过公网身份门禁，不会自动修复 Collie 配对或 Herdr 会话。此次本机 `collie doctor` 显示 Herdr socket 可见且已有一个配对设备；运行日志同时出现过 `session.snapshot` 超时、`EPIPE` 和 named pipe `ENOENT`。因此一次 doctor 成功不能证明 Herdr 在 Collie 会话期间持续稳定。
+
+若登录后 API 不再是 401，但页面仍显示 `Disconnected`，按以下顺序检查：
+
+1. 确认 Collie 使用的 Herdr 实例、配置和 named pipe 与当前 Herdr 服务一致。
+2. 检查 Herdr 是否正处于重启或崩溃恢复；将 named pipe 暂时不存在和持续不可用区分开。
+3. 查看 Collie 与 Herdr 的相邻时间日志，确认是否持续出现 snapshot timeout、broken pipe 或 pipe not found。
+4. 登录后的浏览器若显示“未配对”，在该浏览器的 Collie **Settings → Paired devices** 中单独完成配对；已有其他设备登记不等于当前浏览器已配对。
+5. 再验证实时终端列表与一次无害输入的实际输出。不要仅以 Access 登录页、health 200 或 `doctor` 单次成功作为端到端通过。
+
+配对码、设备 token、原始日志、私有配置路径及命令行凭据只在本机安全检查，不贴入公开 Wiki。手机浏览器也需要独立完成 Access 登录与 Collie 配对；本次没有手机端验收结果。
+
+## 6. 本次结果与待办
+
+| 项目 | 结果 |
+|---|---|
+| Windows Collie 本机服务 | `/api/health` 返回 200 |
+| Windows Tunnel | 计划任务启动后连接 Cloudflare；Error 1033 恢复 |
+| Access 应用与路由 | 独立 Windows 主机名、loopback 源站与 Protect with Access 已配置 |
+| Access 浏览器会话 | 已显示 One-time PIN 登录页；登录后 API 恢复尚未确认 |
+| Collie 配对 | 本机已有一个设备登记；当前浏览器配对状态仍须在登录后核对 |
+| Herdr 持续稳定性 | 日志中有 named pipe / snapshot 间歇错误，尚未完成稳定性验收 |
+| 手机登录与配对 | 未验收 |
+| Windows 主机重启恢复 | cloudflared 计划任务的重启触发与恢复未验收 |
+| Linux Collie 与 Wiki Pages | 本次 Windows 处理未修改其配置 |
+
+Cloudflare 的 [1033 说明](https://developers.cloudflare.com/tunnel/troubleshooting/)和 [Access 授权 Cookie 文档](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/)可用于区分连接器状态与请求认证状态。Collie Windows 限制以[上游 Windows 指南](https://github.com/AltanS/collie/blob/main/docs/windows.md)为准。
