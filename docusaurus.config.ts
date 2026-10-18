@@ -2,9 +2,7 @@ import {themes as prismThemes} from 'prism-react-renderer';
 import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 
-// Pages serves this site at the domain root; GitHub Pages uses the repo path.
-const isCloudflarePages = process.env.CF_PAGES === '1';
-
+// Hosted on Cloudflare Pages at https://wiki.epanda.dpdns.org
 const config: Config = {
   title: 'PandaWiki',
   tagline: '思考、实践与技术沉淀 · 个人技术知识库',
@@ -12,8 +10,8 @@ const config: Config = {
 
   future: { v4: true },
 
-  url: isCloudflarePages ? 'https://wiki.epanda.dpdns.org' : 'https://Xepanda.github.io',
-  baseUrl: isCloudflarePages ? '/' : '/wiki/',
+  url: 'https://wiki.epanda.dpdns.org',
+  baseUrl: '/',
   organizationName: 'Xepanda',
   projectName: 'wiki',
 
