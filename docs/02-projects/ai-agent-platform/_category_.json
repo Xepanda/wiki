@@ -4,6 +4,6 @@
   "link": {
     "type": "generated-index",
     "slug": "/category/projects/ai-agent-platform",
-    "description": "记录 Herdr 与 Collie 的 Linux 终端、Tailscale 历史入口、Cloudflare Access / Tunnel 接入，以及 Paperclip 使用与实际验收范围。"
+    "description": "记录 Herdr 与 Collie 的 Linux 和 Windows 终端、Tailscale 历史入口、Cloudflare Access / Tunnel 接入，以及 Paperclip 使用与实际验收范围。"
   }
 }
